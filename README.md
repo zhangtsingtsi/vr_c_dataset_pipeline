@@ -32,3 +32,5 @@ git status
 ```
 
 分别参阅 `sql_splitter/README.md` 与 `dataset_builder/README.md`。
+
+服务器数据集构建的完整顺序为：安装依赖、设置 `VR_C_ROOT`、单片 dry-run、单片构建验证、全量 dry-run、后台全量构建、校验和与 Parquet 验收。所有命令和中断处理说明见 `dataset_builder/README.md`。
