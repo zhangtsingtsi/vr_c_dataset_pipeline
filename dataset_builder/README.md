@@ -2,6 +2,8 @@
 
 配置化、流式的 VR_C Egocentric Sensorimotor Interaction Dataset 构建器。原始 CSV 与 SQL 只读；构建产物、临时文件和项目 salt 均写到配置指定位置。
 
+支持 Python 3.8–3.12；服务器当前的 Python 3.8 使用 `requirements.txt` 中锁定的兼容依赖。
+
 ## 安装与测试
 
 从 `vr_c_dataset_pipeline/dataset_builder` 目录执行：

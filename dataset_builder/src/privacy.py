@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 from pathlib import Path
+from typing import Optional, Union
 
 FORBIDDEN = {
     "name", "username", "phone", "id_card", "birth_date", "wechat", "session_key",
@@ -16,10 +17,10 @@ class Pseudonymizer:
         self.salt = salt
 
     @classmethod
-    def from_file(cls, path: str | Path):
+    def from_file(cls, path: Union[str, Path]):
         return cls(Path(path).read_bytes().strip())
 
-    def make(self, prefix: str, raw_id) -> str | None:
+    def make(self, prefix: str, raw_id) -> Optional[str]:
         if raw_id in (None, ""):
             return None
         digest = hmac.new(self.salt, str(raw_id).encode(), hashlib.sha256).hexdigest()[:20]
@@ -33,4 +34,3 @@ def privacy_findings(columns):
         if low in FORBIDDEN or any(token in low for token in ("password", "session_key", "wechat", "phone", "ip_address")):
             findings.append(col)
     return findings
-

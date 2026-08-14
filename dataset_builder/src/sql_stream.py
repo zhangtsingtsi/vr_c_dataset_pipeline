@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 import re
+from typing import Optional, Union
 
 INSERT_RE = re.compile(
     r'^\s*insert\s+into\s+"public"\."data"\s*\([^)]*\)\s*values\s*', re.I | re.S
@@ -14,10 +15,10 @@ class DataRecord:
     task_id: str
     transmission_id: str
     record_type: str
-    data: str | None
+    data: Optional[str]
 
 
-def iter_sql_statements(path: str | Path, chunk_size: int = 1024 * 1024):
+def iter_sql_statements(path: Union[str, Path], chunk_size: int = 1024 * 1024):
     """Yield semicolon-terminated statements without splitting inside SQL strings."""
     buf, quoted, pos = [], False, 0
     with open(path, "r", encoding="utf-8", errors="strict", newline="") as fh:
@@ -88,8 +89,7 @@ def parse_data_insert(statement: str) -> DataRecord:
     return DataRecord(*v)
 
 
-def iter_data_records(path: str | Path):
+def iter_data_records(path: Union[str, Path]):
     for statement in iter_sql_statements(path):
         if INSERT_RE.match(statement):
             yield parse_data_insert(statement)
-
