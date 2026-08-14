@@ -1,0 +1,9 @@
+csv_dir: ../../../DAS_Imexport_Export_5acfef7bbf4c4b2fa6f07acd5df99d74_all_csv
+sql_dir: ../../../split_sql
+output_dir: ../../runtime/outputs/local_pilot
+temp_dir: ../../runtime/temp
+salt_file: ../../runtime/private_internal/project_salt
+workers: 1
+batch_size: 2000
+memory_limit: 4GiB
+

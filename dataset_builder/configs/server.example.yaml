@@ -1,0 +1,10 @@
+# Export VR_C_ROOT before running, for example:
+# export VR_C_ROOT=/public/home/zhangqingqi/project/VR_C
+csv_dir: ${VR_C_ROOT}/DAS_Imexport_Export_5acfef7bbf4c4b2fa6f07acd5df99d74_all_csv
+sql_dir: ${VR_C_ROOT}/split_sql
+output_dir: ${VR_C_ROOT}/dataset_outputs/full
+temp_dir: ${VR_C_ROOT}/dataset_work/temp
+salt_file: ${VR_C_ROOT}/dataset_work/private_internal/project_salt
+workers: 8
+batch_size: 20000
+memory_limit: 64GiB
