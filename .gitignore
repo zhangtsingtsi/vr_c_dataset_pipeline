@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+runtime/outputs/
+runtime/temp/
+runtime/private_internal/
+*.log
+
