@@ -6,6 +6,7 @@
 vr_c_dataset_pipeline/
 ├── sql_splitter/       # PostgreSQL dump 安全分片工具
 ├── dataset_builder/    # sensorimotor Parquet 数据集构建器
+├── motion_json_subset_builder/ # 按 task_id 生成运动 JSON 小数据集
 └── runtime/            # 本地运行状态；被 Git 忽略
 ```
 
