@@ -4,6 +4,108 @@
 
 支持 Python 3.8–3.12。服务器使用 Python 3.8 时，请安装 `requirements.txt` 中锁定的兼容版本。
 
+## 构建进度与预计剩余时间
+
+`build` 默认启用进度展示，无需安装额外依赖：
+
+- `SQL`：全部选定 SQL 分片的累计字节进度、当前分片序号和文件名、处理速度、已用时间与 ETA。
+- `Episodes`：episode 汇总进度和该阶段 ETA。
+- `Checksums`：输出文件 SHA-256 校验进度和该阶段 ETA，采用流式读取。
+- CSV 加载、subject/目录写入和文档生成会显示阶段提示，最后显示 `Build complete`。
+
+ETA 是**当前阶段**基于平均处理速度的估算，不包含后续阶段；刚启动或记录类型变化时可能波动。
+SQL 进度按处理完的文本块计算，每块约 1 MiB 字符，不需要额外扫描 SQL。
+终端每秒最多刷新一次；重定向或管道日志每 30 秒输出一条，并在阶段/分片切换时输出。
+进度写入 stderr，原有 JSON 摘要写入 stdout。使用 `--no-progress` 可关闭进度。
+
+服务器保存日志并实时观察的示例：
+
+```bash
+python -u -m src.cli build --config configs/server.example.yaml --all-parts \
+  --output-dir "$VR_C_ROOT/dataset_outputs/full_with_subjects" \
+  > "$VR_C_ROOT/dataset_work/full_build.log" 2>&1
+# 在另一个终端运行：
+tail -f "$VR_C_ROOT/dataset_work/full_build.log"
+```
+
+运行前确保日志目录 `dataset_work` 存在。
+
+## Subject 元数据（构建器 0.2.0）
+
+### 在服务器重新生成完整数据集
+
+上传整个 `dataset_builder` 目录，包括新增的 `src/subjects.py`。在服务器运行：
+
+```bash
+export VR_C_ROOT=/public/home/zhangqingqi/project/VR_C
+cd "$VR_C_ROOT/vr_c_dataset_pipeline/dataset_builder"
+python -m pip install -r requirements.txt
+python -m pytest -q
+python -m src.cli build \
+  --config configs/server.example.yaml \
+  --all-parts \
+  --output-dir "$VR_C_ROOT/dataset_outputs/full_with_subjects"
+```
+
+`full_with_subjects` 应为新目录。此命令重新处理全部 SQL 分片，自动生成包含
+`data/subjects.parquet` 的八张数据表，并生成对应 schema、数据字典、行数统计、
+`documentation/SUBJECTS.md`、`reports/subject_metadata_summary.json` 和校验清单。
+无需另外执行增量命令。启动时会检查必需的 tasks/users/modules CSV 是否存在。
+
+沿用服务器配置中的原始 `dataset_work/private_internal/project_salt`，可保持与旧版 ID 一致。
+不要使用本地 pilot 的 salt 覆盖它。不要对旧输出使用 `--resume` 来重新生成：
+该参数遇到已完成标记会跳过。需要覆盖旧目录时可显式使用 `--overwrite`，
+但它会删除该输出目录中的原有文件，因此上述示例默认输出到新目录。
+
+### 表结构及增量补充
+
+完整 `build` 现在自动读取 `public.users.csv`，写入 `data/subjects.parquet`，
+每个非空 `episodes.subject_id` 一行，仅包含当前数据集涉及的 subject。
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| subject_id | string | 与 episodes 使用同一 salt 生成的伪匿名 ID |
+| age | int64，可空 | 原始 CSV 的具体整数年龄（岁），不分年龄段、不按生日重算、不填补缺失值 |
+| gender | string，可空 | 原始性别编码（m/f 或其他来源值） |
+| metadata_status | string | complete：年龄和性别均有值；partial：源用户存在但字段缺失；source_missing：找不到源用户 |
+
+`age` 的参考日期尚未核实，不能直接当作每次 episode 发生时的年龄。
+非整数或超出 int64 范围的年龄会报错；合法整数原样保留，不按范围裁剪。
+不推断患者/健康对照身份，不复制用户自由文本或直接身份字段。
+
+**已有数据不需要重跑 SQL。** 在安装好依赖的环境中，从 `dataset_builder` 目录运行：
+
+```bash
+python -m src.cli backfill-subjects \
+  --csv-dir ../../DAS_Imexport_Export_5acfef7bbf4c4b2fa6f07acd5df99d74_all_csv \
+  --output-dir ../../dataset_outputs/public_release_v1.0.0 \
+  --salt-file ../runtime/private_internal/project_salt \
+  --dry-run
+```
+
+确认检查成功后，去掉 `--dry-run` 执行增补。服务器上将这三个路径换成实际路径。
+必须使用生成现有数据集的原始 salt；增量命令不会生成新 salt，并会核对全部
+episode 与原始 tasks 的 subject 关联，不匹配就停止，避免写入错误关联。
+
+增量命令更新 subjects 表、schema、数据字典、数据集元数据、说明文档和文件校验清单。
+它不改写已有 episode、运动帧、环境载荷等数据表；校验清单更新会流式读取文件计算 SHA-256。
+可重复执行，以当前 CSV 更新 subject 元数据。源 SQL 构建摘要保留为原始构建记录，
+新增摘要写入 `reports/subject_metadata_backfill.json`。
+已完成构建运行 `build --resume` 仍会直接跳过；补充 subject 请使用上述增量命令。
+
+服务器增量补充示例（在 `dataset_builder` 目录，目标目录必须已含 `data/episodes.parquet`）：
+
+```bash
+export VR_C_ROOT=/public/home/zhangqingqi/project/VR_C
+python -m src.cli backfill-subjects \
+  --csv-dir "$VR_C_ROOT/DAS_Imexport_Export_5acfef7bbf4c4b2fa6f07acd5df99d74_all_csv" \
+  --output-dir "$VR_C_ROOT/dataset_outputs/public_release_v1.0.0" \
+  --salt-file "$VR_C_ROOT/dataset_work/private_internal/project_salt"
+```
+
+如果服务器上只有 `dataset_outputs/full`，将 `--output-dir` 改为该目录。
+后续打包发布时也要包含新增的 subjects 表及其 schema、数据字典和说明。
+
 ## 1. 输入与输出布局
 
 服务器推荐布局：

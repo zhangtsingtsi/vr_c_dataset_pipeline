@@ -19,6 +19,7 @@ OUTCOME = schema([(x,S) for x in ("episode_id","task_state_raw","task_completion
 QUALITY = schema([(x,S) for x in ("episode_id",)] + [("episode_complete",B),("boundary_status",S),("behavior_frame_count",I),("environment_record_count",I),("mission_count",I)] + [(x,B) for x in ("has_valid_head","has_valid_left_hand","has_valid_right_hand","has_valid_eye_tracking")] + [("duplicate_frame_count",I),("non_monotonic_frame_count",I),("missing_frame_estimate",I),("tracking_loss_ratio",F),("estimated_sampling_rate_hz",F),("duration_consistency_error_s",F),("environment_decode_success",B),("timestamp_alignment_quality",S),("probable_test_record",B),("exclusion_reason",S),("quality_grade",S)])
 MODULE = schema([("module_id",S),("module_code",S),("package_name",S),("difficulty_raw",S),("planned_duration_raw",S),("effective_duration_raw",S)])
 TAXONOMY = schema([("module_id",S),("taxonomy_status",S),("interaction_labels",S)])
+SUBJECT = schema([("subject_id",S),("age",I),("gender",S),("metadata_status",S)])
 
 ALL = {"episodes":EPISODE,"body_frames":BODY,"environment_payloads":ENV,"missions":MISSION,"events":EVENT,"outcomes":OUTCOME,"data_quality":QUALITY}
-
+ALL["subjects"] = SUBJECT

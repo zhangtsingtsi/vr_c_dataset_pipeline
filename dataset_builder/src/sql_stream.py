@@ -18,7 +18,7 @@ class DataRecord:
     data: Optional[str]
 
 
-def iter_sql_statements(path: Union[str, Path], chunk_size: int = 1024 * 1024):
+def iter_sql_statements(path: Union[str, Path], chunk_size: int = 1024 * 1024, on_progress=None):
     """Yield semicolon-terminated statements without splitting inside SQL strings."""
     buf, quoted, pos = [], False, 0
     with open(path, "r", encoding="utf-8", errors="strict", newline="") as fh:
@@ -41,6 +41,8 @@ def iter_sql_statements(path: Union[str, Path], chunk_size: int = 1024 * 1024):
                     yield "".join(buf)
                     buf.clear()
                 i += 1
+            if on_progress is not None:
+                on_progress(len(chunk.encode("utf-8")))
     if any(c.strip() for c in buf):
         raise ValueError(f"unterminated SQL statement at byte/character offset near {pos}")
 
@@ -89,7 +91,7 @@ def parse_data_insert(statement: str) -> DataRecord:
     return DataRecord(*v)
 
 
-def iter_data_records(path: Union[str, Path]):
-    for statement in iter_sql_statements(path):
+def iter_data_records(path: Union[str, Path], on_progress=None):
+    for statement in iter_sql_statements(path, on_progress=on_progress):
         if INSERT_RE.match(statement):
             yield parse_data_insert(statement)
